@@ -1,0 +1,36 @@
+[gd_scene load_steps=2 format=3 uid="uid://cvhtro5tvfcn0"]
+
+[ext_resource type="Script" uid="uid://bdmo4kqqofprr" path="res://config_popup.gd" id="1_h21ns"]
+
+[node name="ConfigPopup" type="MenuButton"]
+anchors_preset = -1
+anchor_right = 0.17400001
+anchor_bottom = 0.61700004
+offset_right = -0.4480133
+offset_bottom = 0.18395996
+item_count = 11
+popup/item_0/text = "Основное"
+popup/item_0/id = 0
+popup/item_0/separator = true
+popup/item_1/text = "Переименовать"
+popup/item_1/id = 1
+popup/item_2/text = "Изсменить кол-во соеденений"
+popup/item_2/id = 2
+popup/item_3/text = "Добавить ноду"
+popup/item_3/id = 3
+popup/item_4/text = "Удалить ноду"
+popup/item_4/id = 4
+popup/item_5/text = "Изменить стиль"
+popup/item_5/id = 5
+popup/item_6/text = "Изменить отступ"
+popup/item_6/id = 7
+popup/item_7/text = "Изменить ширину"
+popup/item_7/id = 6
+popup/item_8/text = "Дебаг"
+popup/item_8/id = 8
+popup/item_8/separator = true
+popup/item_9/text = "Изменить ID"
+popup/item_9/id = 9
+popup/item_10/text = "Изменить соеденения"
+popup/item_10/id = 10
+script = ExtResource("1_h21ns")

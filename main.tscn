@@ -1,0 +1,312 @@
+[gd_scene load_steps=17 format=3 uid="uid://dmm0l17sbi4wd"]
+
+[ext_resource type="Script" uid="uid://df8oaskxqy2jh" path="res://main.gd" id="1_0xm2m"]
+[ext_resource type="Script" uid="uid://cmfyf0agu1t4v" path="res://tpm_node.gd" id="2_5vw27"]
+[ext_resource type="PackedScene" uid="uid://cvhtro5tvfcn0" path="res://config_popup.tscn" id="2_h2yge"]
+[ext_resource type="Theme" uid="uid://cpt5bkaq0lxbg" path="res://main.tres" id="3_272bh"]
+[ext_resource type="PackedScene" uid="uid://cffp2mcn5bfxh" path="res://dream_button.tscn" id="3_h2yge"]
+[ext_resource type="PackedScene" uid="uid://djljfeimrlrns" path="res://value_setter.tscn" id="4_1bvp3"]
+[ext_resource type="PackedScene" uid="uid://27rck3vel0t5" path="res://value_creator.tscn" id="5_lquwl"]
+[ext_resource type="Script" uid="uid://dqwfbjvxtcvea" path="res://menu_setter.gd" id="6_7mycd"]
+
+[sub_resource type="GDScript" id="GDScript_1bvp3"]
+script/source = "extends Control
+@onready var roon_node:RootNode = get_tree().root.get_node(\"Main\")
+
+var flag:bool = true
+
+func _process(_delta: float) -> void:
+	size.x = 1152.0*get_child_count()
+
+func calc_pos():
+	#var c = 1
+	#var width = size.x*scale.x
+	#var sec_width = width/get_child_count()
+	for i:DreamButton in get_children():
+		if i.has_method(\"calc_pos\"): i.avalible_area = size.x; i.calc_pos()
+
+func _on_child_entered_tree(_node: Node) -> void:
+	set_deferred(\"size\", Vector2(1152.0*get_child_count(),size.y))
+	get_child(0).calc_pos()
+
+
+func _on_child_exiting_tree(_node: Node) -> void:
+	size.x = 1152.0*get_child_count()
+	get_child(0).calc_pos()
+"
+
+[sub_resource type="GDScript" id="GDScript_7mycd"]
+script/source = "extends ColorPicker
+@onready var roon_node:RootNode = get_tree().root.get_node(\"Main\")
+
+var c_node:CanvasItem
+
+func setup_picker(passed_node:CanvasItem,passed_position:Vector2):
+	for node:DreamButton in get_tree().get_nodes_in_group(\"Button\"): node.disabled = true
+	c_node = passed_node
+	global_position = passed_position+c_node.size
+	visible = true
+
+func  _process(_delta: float) -> void:
+	if visible:
+		c_node.self_modulate = color
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey \\
+	 and event.is_pressed() \\
+	 and event.keycode == KEY_ENTER \\
+	 and visible:
+		for node:DreamButton in get_tree().get_nodes_in_group(\"Button\"): node.disabled = false
+		visible = false
+"
+
+[sub_resource type="GDScript" id="GDScript_lquwl"]
+script/source = "extends Camera2D
+@onready var root_node:RootNode = get_tree().root.get_node(\"Main\")
+
+@export var ivert_zoom:bool = true
+
+var target_zoom:float = 1.0
+var zoom_step:float = 0.1
+var zoom_speed:float = 8.0
+
+func _unhandled_input(event: InputEvent) -> void:
+	if root_node.state != root_node.MOUSE_INPUT_STATE.NONE: return
+	if event is InputEventMouseMotion and Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
+		if event.button_mask == MOUSE_BUTTON_MASK_RIGHT \\
+		or event.button_mask == MOUSE_BUTTON_MASK_MIDDLE \\
+		or event.button_mask == MOUSE_BUTTON_MASK_LEFT:
+			position -= event.relative / zoom
+	
+	if event is InputEventMouseButton :
+		if event.is_pressed():
+			if target_zoom >= 0.2:
+				if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+					if ivert_zoom: target_zoom = clamp(target_zoom - zoom_step, 0.01, 1)
+					else: target_zoom = clamp(target_zoom + zoom_step, 0.01, 1)
+					set_physics_process(true)
+				if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+					if ivert_zoom: target_zoom = clamp(target_zoom + zoom_step, 0.01, 1)
+					else: target_zoom = clamp(target_zoom - zoom_step, 0.01, 1)
+					set_physics_process(true)
+
+func _physics_process(delta: float) -> void:
+	zoom = lerp(zoom,target_zoom * Vector2.ONE, zoom_speed * delta)
+	$MenuSetter.position = Vector2(-575.0,-285.0)*Vector2(1,1)/zoom
+	$MenuSetter.scale = Vector2(1,1)/zoom
+	$MenuBackground.scale = Vector2(1,1)/zoom
+	$MenuBackground.position = Vector2(-576.0,-327.0)*Vector2(1,1)/zoom
+	$MenuBar.scale = Vector2(1,1)/zoom
+	$MenuBar.position = Vector2(-576.0,-324.0)*Vector2(1,1)/zoom
+	$\"../ConfigPopup\".scale = Vector2(1,1)/zoom
+	$\"../ValueSetter\".scale = Vector2(1,1)/zoom
+	$\"../ValueCreator\".scale = Vector2(1,1)/zoom
+	set_physics_process(not is_equal_approx(zoom.x, target_zoom))
+"
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7mycd"]
+bg_color = Color(0.1764706, 0.1764706, 0.1764706, 1)
+border_width_bottom = 5
+border_color = Color(0.12591094, 0.12591079, 0.12591085, 1)
+
+[sub_resource type="Theme" id="Theme_272bh"]
+Panel/styles/panel = SubResource("StyleBoxFlat_7mycd")
+
+[sub_resource type="GDScript" id="GDScript_5vw27"]
+script/source = "extends Label
+
+
+func _process(_delta: float) -> void:
+	if get_tree().root.get_node(\"Main\").savefile_name == null \\
+	 or get_tree().root.get_node(\"Main\").savefile_name == \"\":
+		text = \"не сохранено\"
+	else:
+		text = get_tree().root.get_node(\"Main\").savefile_name
+"
+
+[sub_resource type="Theme" id="Theme_5vw27"]
+
+[sub_resource type="GDScript" id="GDScript_kek77"]
+script/source = "extends TextEdit
+
+func _process(_delta: float) -> void:
+	visible = !get_tree().root.get_node(\"Main\").hide_note
+"
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+script = ExtResource("1_0xm2m")
+
+[node name="TPMNode" type="Control" parent="."]
+anchors_preset = 0
+script = ExtResource("2_5vw27")
+
+[node name="Buttons" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -648.0
+offset_right = 504.0
+offset_bottom = 648.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+script = SubResource("GDScript_1bvp3")
+
+[node name="PtepAwprRPpwtrpPtprepgerpPRGEpr" parent="Buttons" instance=ExtResource("3_h2yge")]
+layout_mode = 0
+offset_left = 648.0
+offset_right = 741.0
+text = ""
+id = &"Корень"
+
+[node name="ModulatePicker" type="ColorPicker" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 107.0
+offset_top = 61.0
+offset_right = 429.0
+offset_bottom = 668.0
+theme = ExtResource("3_272bh")
+script = SubResource("GDScript_7mycd")
+
+[node name="ConfigPopup" parent="." instance=ExtResource("2_h2yge")]
+layout_mode = 0
+anchors_preset = 0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_right = 8.0
+offset_bottom = 8.0
+
+[node name="ValueSetter" parent="." instance=ExtResource("4_1bvp3")]
+visible = false
+z_index = 999
+layout_mode = 0
+anchors_preset = 0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_right = 100.0
+offset_bottom = 31.0
+grow_horizontal = 1
+grow_vertical = 1
+
+[node name="ValueCreator" parent="." instance=ExtResource("5_lquwl")]
+visible = false
+z_index = 999
+layout_mode = 0
+anchors_preset = 0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_right = 100.0
+offset_bottom = 31.0
+grow_horizontal = 1
+grow_vertical = 1
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(0, 267)
+script = SubResource("GDScript_lquwl")
+
+[node name="MenuBackground" type="Panel" parent="Camera2D"]
+z_index = 998
+offset_left = -576.0
+offset_top = -327.0
+offset_right = 576.0
+offset_bottom = -291.0
+theme = SubResource("Theme_272bh")
+
+[node name="Label" type="Label" parent="Camera2D/MenuBackground"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -141.0
+offset_top = -11.5
+offset_right = -8.0
+offset_bottom = 11.5
+grow_horizontal = 0
+grow_vertical = 2
+horizontal_alignment = 2
+script = SubResource("GDScript_5vw27")
+
+[node name="MenuBar" type="MenuBar" parent="Camera2D"]
+z_index = 999
+offset_left = -576.0
+offset_top = -327.0
+offset_right = 576.0
+offset_bottom = -296.0
+theme = SubResource("Theme_5vw27")
+flat = true
+
+[node name="Файл" type="PopupMenu" parent="Camera2D/MenuBar"]
+item_count = 5
+item_0/text = "Сохранить Как..."
+item_0/id = 0
+item_1/text = "Открыть..."
+item_1/id = 1
+item_2/text = "Перестроить по ID(частично сломанно)"
+item_2/id = 2
+item_2/disabled = true
+item_3/text = "Очистить граф"
+item_3/id = 3
+item_4/text = "Открыть папку приложения..."
+item_4/id = 4
+
+[node name="Настройки" type="PopupMenu" parent="Camera2D/MenuBar"]
+item_count = 4
+item_0/text = "инвертивовать зум"
+item_0/checkable = 1
+item_0/checked = true
+item_0/id = 0
+item_1/text = "Заменить ввод на перемещение где возможно"
+item_1/checkable = 1
+item_1/checked = true
+item_1/id = 1
+item_2/text = "Показывать оригинальную позицию ноды"
+item_2/checkable = 1
+item_2/id = 2
+item_3/text = "Спрятать записку"
+item_3/checkable = 1
+item_3/checked = true
+item_3/id = 3
+
+[node name="MenuSetter" type="LineEdit" parent="Camera2D"]
+visible = false
+offset_left = -575.0
+offset_top = -285.0
+offset_right = -1.0
+offset_bottom = -254.0
+script = ExtResource("6_7mycd")
+
+[node name="Note" type="TextEdit" parent="."]
+modulate = Color(0.96500534, 0.7717945, 0, 1)
+layout_mode = 0
+offset_left = -929.0
+offset_top = 40.000004
+offset_right = -631.0
+offset_bottom = 381.0
+rotation = -0.10121162
+text = "- добавлены загрузка и сохранение
+- очищение древа
+- кнопка для доступа к сохранениям
+- переработан способ изменения отступов и ширины (можно вернуть к оригиналу в настройках)
+- Показ оригинальной позиции ноды можно включить в настройках (чутка забагованно)
++ иконка, релиз в открытый мир и тд."
+placeholder_text = "Напишите сюда что-нибудь, что ль..."
+wrap_mode = 1
+script = SubResource("GDScript_kek77")
+
+[connection signal="structured" from="TPMNode" to="Buttons/PtepAwprRPpwtrpPtprepgerpPRGEpr" method="_on_tpm_node_structured"]
+[connection signal="child_entered_tree" from="Buttons" to="Buttons" method="_on_child_entered_tree"]
+[connection signal="child_exiting_tree" from="Buttons" to="Buttons" method="_on_child_exiting_tree"]
+[connection signal="pressed" from="Buttons/PtepAwprRPpwtrpPtprepgerpPRGEpr" to="TPMNode" method="_on_корень_pressed"]
+[connection signal="id_pressed" from="Camera2D/MenuBar/Файл" to="Camera2D/MenuSetter" method="_on_файл_id_pressed"]
+[connection signal="id_pressed" from="Camera2D/MenuBar/Настройки" to="Camera2D/MenuSetter" method="_on_настройки_id_pressed"]

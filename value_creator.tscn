@@ -1,0 +1,38 @@
+[gd_scene load_steps=3 format=3 uid="uid://27rck3vel0t5"]
+
+[ext_resource type="Script" uid="uid://7i243rw8w63p" path="res://value_creator.gd" id="1_i5eq6"]
+
+[sub_resource type="GDScript" id="GDScript_i5eq6"]
+script/source = "extends Button
+
+var cansel_text:String = \"\"
+
+func _pressed() -> void:
+	$\"..\".set_value(cansel_text,true)
+"
+
+[node name="ValueCreator" type="LineEdit"]
+custom_minimum_size = Vector2(100, 31)
+anchors_preset = -1
+anchor_right = 0.43400002
+anchor_bottom = 0.048
+offset_right = 0.031982422
+offset_bottom = -0.10400009
+grow_horizontal = 2
+grow_vertical = 2
+text = "Green Hills"
+context_menu_enabled = false
+emoji_menu_enabled = false
+virtual_keyboard_enabled = false
+virtual_keyboard_show_on_focus = false
+shortcut_keys_enabled = false
+drag_and_drop_selection_enabled = false
+script = ExtResource("1_i5eq6")
+
+[node name="Сancel" type="Button" parent="."]
+layout_mode = 0
+offset_left = -108.0
+offset_right = -8.0
+offset_bottom = 31.0
+text = "отменить"
+script = SubResource("GDScript_i5eq6")
